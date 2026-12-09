@@ -1,0 +1,152 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+
+body {
+    min-height: 100vh;
+
+    background:
+        linear-gradient(
+            rgba(16, 28, 54, 0.72),
+            rgba(36, 75, 122, 0.72)
+        ),
+        url("IMG_20260812_204238_076.jpg");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 20px;
+}
+
+
+.window {
+    width: 100%;
+    max-width: 430px;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 15px 40px #0006;
+}
+
+.title-bar {
+    background: #244b7a;
+    color: white;
+    padding: 15px 18px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+}
+
+.content {
+    padding: 35px;
+    text-align: center;
+}
+
+/* SCHOOL LOGO */
+.school-logo {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.school-logo img {
+    width: 110px;
+    height: 110px;
+    object-fit: contain;
+}
+
+h2 {
+    color: #1c2d48;
+    margin-bottom: 10px;
+}
+
+.content > p {
+    color: #777;
+    font-size: 13px;
+    margin-bottom: 25px;
+}
+
+form {
+    text-align: left;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #333;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    outline: none;
+    font-size: 14px;
+}
+
+input:focus {
+    border-color: #244b7a;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    background: #244b7a;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #183657;
+}
+
+.switch {
+    margin-top: 22px;
+    font-size: 13px;
+}
+
+.switch a {
+    color: #244b7a;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.switch a:hover {
+    text-decoration: underline;
+}
+
+.footer {
+    margin-top: 25px;
+    color: #999;
+    font-size: 11px;
+}
+
+/* MOBILE RESPONSIVENESS */
+@media (max-width: 480px) {
+    .content {
+        padding: 25px 20px;
+    }
+
+    .school-logo img {
+        width: 95px;
+        height: 95px;
+    }
+}

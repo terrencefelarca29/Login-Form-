@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Magsaysay Memorial College of Zambales Inc. </title>
+
+<style>
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  scroll-behavior:smooth
+  
+}
+
+body{
+  font-family:Arial;
+  color:#111
+  
+}
+
+a{
+  text-decoration:none;
+  color:inherit
+  
+}
+
+header{
+  padding:10px 7%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  background:#174a9c;
+  border-bottom:4px solid skyblue;
+  position:sticky;
+  top:0;
+  z-index:10;
+}
+
+.logo{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  color:white;
+}
+
+.logo img{
+  width:55px;
+  height:55px;
+  border-radius:50%;
+  object-fit:cover;
+  background:white;
+  border:2px solid white;
+}
+
+.logo b{
+  display:block;
+  font-size:17px;
+}
+
+.logo small{
+  display:block;
+  font-size:13px;
+  margin-top:3px;
+  color:white;
+}
+
+nav{
+  display:flex;
+  align-items:center;
+}
+
+nav a{
+  color:white;
+  font-weight:bold;
+  font-size:14px;
+  margin-left:25px;
+  padding:10px 0;
+}
+
+nav a:hover{
+  color:#f5c542;
+}
+
+#menu{
+  display:none;
+}
+
+.menu{
+  display:none;
+  color:white;
+  font-size:30px;
+  cursor:pointer;
+}
+
+.hero{
+  min-height:650px;
+  max-width:1200px;
+  margin:auto;
+  padding:60px 7%;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:50px;
+  align-items:center;
+  background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.88),
+            rgba(255, 255, 255, 0.88)
+        ),
+        url("IMG_20260812_204238_076.jpg");
+
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+
+.hero h4{
+  color:#1769ff;
+  margin-bottom:15px
+  
+}
+
+.hero h1{
+  font-size:60px;
+  line-height:1.05
+  
+}
+.hero p{
+  color:#666;
+  font-size:18px;
+  line-height:1.7;
+  margin:25px 0
+}
+
+.btn{
+  background:#1769ff;
+  color:white;
+  padding:14px 28px;
+  border-radius:30px;
+  display:inline-block
+}
+
+.hero img{
+  width:100%;
+  height:500px;
+  object-fit:cover;
+  border-radius:25px
+}
+
+section{
+  padding:80px 7%;
+  max-width:1200px;
+  margin:auto
+}
+
+.gray{
+  background:#f5f7fa;
+  max-width:none
+  
+}
+
+h2{
+  font-size:40px;
+  margin-bottom:15px
+  
+}
+
+.text{
+  color:#666;
+  line-height:1.7
+  
+}
+
+.cards{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:20px;
+  margin-top:35px
+}
+
+.card{
+  padding:30px;
+  background:#f5f7fa;
+  border-radius:15px
+}
+
+.card h3{
+  margin-bottom:12px
+  
+}
+
+.card img{
+  width:100%;
+  height:180px;
+  object-fit:cover;
+  border-radius:12px;
+  margin-bottom:20px;
+}
+
+.academics{
+  background:
+        linear-gradient(
+            rgba(255, 255, 255, 0.88),
+            rgba(255, 255, 255, 0.88)
+        ),
+        url("IMG_20260812_204238_076.jpg");
+
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+
+.gallery{
+    display:flex;
+    overflow-x:auto;
+    gap:15px
+    padding: 10px;
+}
+
+.gallery img{
+    width:300px;
+    height:200px;
+    object-fit:cover;
+    flex-shrink:0;
+    cursor:pointer;
+    border-radius:10px;
+    transition: transform 0.3s ease;
+}
+
+.gallery img:hover{
+    transform: scale(1.05);
+}
+
+.popup{
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,.8);
+    justify-content:center;
+    text-align:center;
+}
+
+.popup:target{
+    display:block;
+}
+
+.popup img{
+    margin-top:100px;
+    max-width:100%;
+    max-height:100%;
+}
+
+.contact{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+  margin-top:30px
+}
+
+.contact div{
+  padding:30px;
+  background:#f5f7fa;
+  border-radius:15px
+}
+
+footer{
+  background:#111;
+  color:white;
+  text-align:center;
+  padding:30px
+}
+
+
+/* MOBILE */
+
+@media(max-width:700px){
+
+  .logo img{
+    width:45px;
+    height:45px;
+  }
+
+  .logo b{
+    font-size:13px;
+  }
+
+  .logo small{
+    font-size:10px;
+  }
+
+  .menu{
+    display:block;
+  }
+
+  nav{
+    display:none;
+    position:absolute;
+    top:69px;
+    left:0;
+    width:100%;
+    background:#174a9c;
+    border-top:1px solid #ffffff33;
+    text-align:center;
+  }
+
+  nav a{
+    display:block;
+    margin:0;
+    padding:16px;
+  }
+
+  #menu:checked + .menu + nav{
+    display:block;
+  }
+
+}
+
+.hero{
+  grid-template-columns:1fr;
+  padding-top:50px
+}
+
+.hero img{
+  height:300px;
+  order:-1
+}
+
+.hero h1{
+  font-size:43px
+  
+}
+
+.cards,
+.gallery,
+.contact{
+  grid-template-columns:1fr
+}
+
+.gallery img{
+  height:250px
+  
+}
+
+section{
+  padding:60px 7%
+  
+}
+
+.academic-card img {
+    display: block;
+    width: 70%;
+    max-width: 500px;
+    height: auto;
+    margin: 15px auto;
+    object-fit: contain;
+}
+
+@media (max-width: 600px) {
+    .gallery {
+        width: 92%;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .gallery img {
+        border-radius: 8px;
+    }
+    
+    .register-button {
+    display: inline-block;
+    padding: 12px 25px;
+    background:	#818589;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: bold;
+    transition: 0.3s;
+     }
+
+    .register-button:hover {
+    background: #7d1e1e;
+    transform: translateY(-2px);
+     }
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+
+  <div class="logo">
+    <img src="IMG_20260827_112738_759.png" alt="School Logo">
+    <div>
+      <b>Magsaysay Memorial College
+      <br />
+      of Zambales Inc.
+      <br/>
+      <small> * San Narciso, Zambales * </small>
+    </div>
+  </div>
+
+  <input type="checkbox" id="menu">
+  <label for="menu" class="menu">☰</label>
+
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#about">About</a>
+    <a href="#academics">Academics</a>
+    <a href="#gallery">Gallery</a>
+    <a href="#contact">Contact</a>
+  </nav>
+
+</header>
+
+
+<section class="hero" id="home">
+
+<div>
+<h4>WELCOME TO OUR SCHOOL</h4>
+
+<h1>Magsaysay Memorial College of Zambales Inc.</h1>
+
+<p>
+Magsaysay Memorial College of Zambales Inc. (MMCZI) is a Catholic Educational Institution. <br/>
+A place where students learn, grow,
+and prepare for a brighter future.
+</p>
+
+<a href="#about" class="btn">Learn More</a>
+</div>
+
+<img src="IMG_20260812_204238_076.jpg" alt="School">
+
+</section>
+
+
+<section class="gray" id="about">
+
+<h2>About Us</h2>
+
+<p class="text">
+Magsaysay Memorial College Of Zambales Inc. is committed
+to providing quality education and
+meaningful learning experiences.
+Our school helps students develop
+knowledge, skills, values, and character.
+</p>
+
+<div class="cards">
+
+<div class="card">
+<h3>Our Vision</h3>
+<p class="text">Magsaysay Memorial College of Zambales Inc. (MMCZI) will be a model institution of happy learning and authentic Catholic Christian witnessing.
+</p>
+</div>
+
+<div class="card">
+<h3>Our Mission</h3>
+<p class="text">In support of our vision, we are committed to provide holistic Catholic education and Christian formation in a happy learning environment.</p>
+</div>
+
+<div class="card">
+<h3>Care Values</h3>
+<p class="text">MMCZI Administrators, Teachers, Employees, and Students are:
+<br />
+<br />
+<br />
+
+1. Models of Catholic Christian witnessing in their respective roles and responsibilities <b>(CATHOLIC CHRISTIAN MODELLING)</b> <br />
+<br />
+
+2. Able to work happily, harmoniously and productively with people from diverse background <b>(COLLABORATION CHRISTIAN MODELLING)</b>
+<br />
+<br />
+3. Resourceful talents, problem solvers, embodiments of discernment and agents of meaningful change <b>(CRITICAL AND CREATIVE THINKING)</b></p>
+</div>
+
+</div>
+
+</section>
+
+
+<section class="academics" id="academics">
+    <h2>Academics</h2>
+    <p>Explore the educational programs offered by our school.</p>
+
+    <div class="academic-card">
+
+        <img src="20260826_200514_0000.png" alt="Elementary School">
+
+        <div class="academic-content">
+            <h3>Elementary</h3>
+            <p>Kindergarten to Grade 6.</p>
+        </div>
+
+    <div class="academic-card">
+
+        <img src="20260826_200514_0001.png" alt="Junior High School">
+
+        <div class="academic-content">
+            <h3>Junior High School</h3>
+            <p>Grades 7 to 10 programs and subjects.</p>
+        </div>
+
+    </div>
+
+
+    <div class="academic-card">
+
+        <img src="20260812_222547_0000.png" alt="Academic Track">
+
+        <div class="academic-content">
+            <h3>Senior High School</h3>
+            <p><strong>Grade 11 Strengthen Senior High School (SSHS).</strong></p>
+
+            <p><strong>Academic Track:</strong></p>
+            
+            <p>1. Arts, Social Science, and Humanities</p>
+            <br />
+            <p>2. Business and Entrepreneurship</p>
+            <br />
+            <p>3. Science, Technology, Engineering, and Mathematics</p>
+
+        </div>
+
+    </div>
+
+
+    <div class="academic-card">
+
+        <img src="20260812_222547_0001.png" alt="Tech-Pro Track">
+
+        <div class="academic-content">
+            <h3>Senior High School</h3>
+            <p><strong>Grade 11 Strengthen Senior High School (SSHS).</strong></p>
+
+            <p><strong>Tech-Pro Track:</strong></p>
+            <p>1. ICT Support and Computer Programming</p>
+            <br />
+            <p>2. Hospitality and Tourism Technologies</p>
+            <br/>
+            <br/>
+            
+            <center><h3><strong>College Department</h3></center></strong>
+            <br/>
+            <center><p><strong>CHED-SUPERVISED PROGRAMS:</strong></p></center>
+
+            <center><p>Bachelor of Elementary Education (BEED)</p></center>
+            <br/> 
+            <center><p>Bachelor of Secondary Education (BSED)<br/></p></center>
+            <center><p><small>Majors: English, Filipino, Mathematics, Science, and Social Studies</small></p></center>
+            <br/>
+            <center><p>Bachelor of Science in Business Administration (BSBA)<br/></p></center>
+            <center><p><small>Majors: Financial Management and Marketing Management</small></p></center>
+            <br/>
+            <center><p>Bachelor in Science in Hospitality Management (BSHM)</p></center>
+            <br/>
+            <center><p>Bachelor of Science in Office Administration (BSOA)</p></center>
+            <br/>
+            <center><p>Bachelor of Science in Computer Science (BSCS)</p></center>
+            <br/>
+            <br/>
+            <br/>
+            <center><p><strong>TESDA-SUPERVISED PROGRAMS:</strong></p></center>
+            <br/>
+            <center><p><small>Computer System Servicing NCII <br/>
+            Housekeeping NCII <br>
+            Food and Beverages Services NCII <br/>
+            Bartending NCII <br/>
+            </p></center></small>
+          
+            
+        </div>
+
+    </div>
+
+</section>
+
+
+<section class="gray" id="gallery">
+
+<h2>Gallery</h2>
+
+<p class="text">A glimpse of our school community.</p>
+
+<div class="gallery">
+    <a href="#img1"><img src="FB_IMG_1786535476422.jpg"></a>
+    <a href="#img2"><img src="FB_IMG_1781243426698.jpg"></a>
+    <a href="#img3"><img src="FB_IMG_1786535240953.jpg"></a>
+    <a href="#img4"><img src="FB_IMG_1786535697106.jpg"></a>
+    <a href="#img5"><img src="FB_IMG_1786535353959.jpg"></a>
+    <a href="#img6"><img src="FB_IMG_1786535388818.jpg"></a>
+    <a href="#img7"><img src="FB_IMG_1786535465607.jpg"></a>
+    <a href="#img8"><img src="FB_IMG_1784449812667.jpg"></a>
+    <a href="#img9"><img src="FB_IMG_1786535874495.jpg"></a>
+</div>
+
+<div id="img1" class="popup">
+    <a href="#"><img src="FB_IMG_1786535476422.jpg"></a>
+</div>
+
+<div id="img2" class="popup">
+    <a href="#"><img src="FB_IMG_1781243426698.jpg"></a>
+</div>
+
+<div id="img3" class="popup">
+    <a href="#"><img src="FB_IMG_1786535240953.jpg"></a>
+</div>
+
+<div id="img4" class="popup">
+    <a href="#"><img src="FB_IMG_1786535697106.jpg"></a>
+</div>
+    
+</div> 
+    
+<div id="img5" class="popup">
+    <a href="#"><img src="LC-FB_IMG_1786535353959.jpg"></a>
+</div>
+
+<div id="img6" class="popup">
+    <a href="#"><img src="FB_IMG_1786535388818.jpg"></a>
+</div>
+
+<div id="img7" class="popup">
+    <a href="#"><img src="FB_IMG_1786535465607.jpg"></a>
+</div>
+
+<div id="img8" class="popup">
+    <a href="#"><img src="FB_IMG_1784449812667.jpg"></a>
+</div>
+
+<div id="img9" class="popup">
+    <a href="#"><img src="FB_IMG_1786535874495.jpg"></a>
+</div>
+
+
+</section>
+
+<h4><strong><p><center>Haven't Registered Yet?</p></strong></h4></center>
+<center><h3>JOIN US NOW!</h3></center>
+
+<center><a href="signup.html" class="register-button">Register Now!</a></center>
+
+<section id="contact">
+
+<h2>Contact Us</h2>
+
+<div class="contact">
+
+<div>
+<h3>School Information</h3>
+<p class="text">
+Phone: +63 917 148 8009 / 047-232-6659<br/>
+<br/>
+Email: mmcziregistrarbasiceducation<br/>@mmc.ph.education<br/>
+<br/>
+Address: Brgy. Libertad, San Narciso, Zambales, Philippines, 2205
+</p>
+</div>
+
+<div>
+<h3>School Hours</h3>
+<p class="text">
+Monday - Friday<br>
+7:00 AM - 5:00 PM
+</p>
+</div>
+
+</div>
+
+</section>
+
+
+<footer>
+<h3><b>NURTURING</b> the <b>WHOLE CHILD</b> in a <b>HAPPY SCHOOL</b></h3>
+<p>© 2026 School Information Website</p>
+</footer>
+
+</body>
+</html>
