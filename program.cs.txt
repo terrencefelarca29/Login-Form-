@@ -1,40 +1,98 @@
-using System;
-using System.Collections.Concurrent;
+
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Data.Sqlite;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configure authentication
+// Website address
+builder.WebHost.UseUrls("http://127.0.0.1:5080");
+
+// Authentication settings
 builder.Services
     .AddAuthentication(
         CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.LoginPath = "/login.html";
+        options.Cookie.Name = "MMCZI.Auth";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.SlidingExpiration = true;
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
     });
 
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// Temporary account storage
-var users = new ConcurrentDictionary<
-    string, (string Salt, string Hash)>(
-    StringComparer.OrdinalIgnoreCase);
+// DATABASE
+string folder = Path.Combine(
+    Environment.GetFolderPath(
+        Environment.SpecialFolder.LocalApplicationData),
+    "MMCZI");
 
+Directory.CreateDirectory(folder);
+
+string databasePath = Path.Combine(folder, "accounts.db");
+
+string connectionString =
+    new SqliteConnectionStringBuilder
+    {
+        DataSource = databasePath
+    }.ToString();
+
+// Create database
+await using (var db = new SqliteConnection(connectionString))
+{
+    await db.OpenAsync();
+
+    var command = db.CreateCommand();
+
+    command.CommandText = """
+        CREATE TABLE IF NOT EXISTS Users (
+            Username TEXT PRIMARY KEY,
+            DisplayName TEXT NOT NULL,
+            Bio TEXT NOT NULL DEFAULT '',
+            Salt TEXT NOT NULL,
+            PasswordHash TEXT NOT NULL
+        );
+        """;
+
+    await command.ExecuteNonQueryAsync();
+}
+
+// MIDDLEWARE
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Protect dashboard and profile pages
+app.Use(async (context, next) =>
+{
+    string path = context.Request.Path.Value ?? "";
+
+    bool protectedPage =
+        path.Equals("/dashboard.html",
+            StringComparison.OrdinalIgnoreCase) ||
+        path.Equals("/profile.html",
+            StringComparison.OrdinalIgnoreCase);
+
+    if (protectedPage &&
+        context.User.Identity?.IsAuthenticated != true)
+    {
+        context.Response.Redirect("/login.html");
+        return;
+    }
+
+    await next();
+});
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
+// MAIN PAGE
 app.MapGet("/", () =>
     Results.Redirect("/index.html"));
 
@@ -45,45 +103,52 @@ app.MapPost("/signup", async (HttpContext context) =>
 
     string username = form["username"].ToString().Trim();
     string password = form["password"].ToString();
-    string confirm = form["confirmPassword"].ToString();
+    string confirmPassword =
+        form["confirmPassword"].ToString();
 
-    if (username.Length < 3 || username.Length > 30 ||
-        password.Length < 8)
-    {
-        return Results.Content(
-            ErrorPage("Username or password is too short."),
-            "text/html");
-    }
+    if (username.Length < 3 || username.Length > 30)
+        return Message("Username must be 3 to 30 characters.");
 
-    if (password != confirm)
-    {
-        return Results.Content(
-            ErrorPage("Passwords do not match."),
-            "text/html");
-    }
+    if (password.Length < 8)
+        return Message("Password must have at least 8 characters.");
+
+    if (password != confirmPassword)
+        return Message("Passwords do not match.");
 
     byte[] salt = RandomNumberGenerator.GetBytes(16);
 
-    byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
-        password,
-        salt,
-        120000,
-        HashAlgorithmName.SHA256,
-        32
-    );
+    string saltText = Convert.ToBase64String(salt);
+    string hash = HashPassword(password, salt);
 
-    var account = (
-        Convert.ToBase64String(salt),
-        Convert.ToBase64String(hash)
-    );
+    await using var db = new SqliteConnection(connectionString);
+    await db.OpenAsync();
 
-    if (!users.TryAdd(username, account))
+    var command = db.CreateCommand();
+
+    command.CommandText = """
+        INSERT INTO Users
+        (Username, DisplayName, Bio, Salt, PasswordHash)
+        VALUES ($username, $displayName, '', $salt, $hash);
+        """;
+
+    command.Parameters.AddWithValue("$username", username);
+    command.Parameters.AddWithValue("$displayName", username);
+    command.Parameters.AddWithValue("$salt", saltText);
+    command.Parameters.AddWithValue("$hash", hash);
+
+    try
     {
-        return Results.Content(
-            ErrorPage("Username already exists."),
-            "text/html");
+        await command.ExecuteNonQueryAsync();
+    }
+    catch (SqliteException)
+    {
+        return Message("Username already exists.");
     }
 
+    // Automatically log in after registration
+    await LoginUser(context, username);
+
+    // Go to MMCZI homepage
     return Results.Redirect("/index.html");
 });
 
@@ -95,33 +160,218 @@ app.MapPost("/login", async (HttpContext context) =>
     string username = form["username"].ToString().Trim();
     string password = form["password"].ToString();
 
-    if (!users.TryGetValue(username, out var account))
+    await using var db = new SqliteConnection(connectionString);
+    await db.OpenAsync();
+
+    var command = db.CreateCommand();
+
+    command.CommandText = """
+        SELECT Salt, PasswordHash
+        FROM Users
+        WHERE Username = $username;
+        """;
+
+    command.Parameters.AddWithValue("$username", username);
+
+    await using var reader =
+        await command.ExecuteReaderAsync();
+
+    if (!await reader.ReadAsync())
+        return Message("Incorrect username or password.");
+
+    byte[] salt =
+        Convert.FromBase64String(reader.GetString(0));
+
+    string savedHash = reader.GetString(1);
+
+    string enteredHash = HashPassword(password, salt);
+
+    bool valid = CryptographicOperations.FixedTimeEquals(
+        Convert.FromBase64String(savedHash),
+        Convert.FromBase64String(enteredHash));
+
+    if (!valid)
+        return Message("Incorrect username or password.");
+
+    // Create login session
+    await LoginUser(context, username);
+
+    // Go to MMCZI homepage
+    return Results.Redirect("/index.html");
+});
+
+// GET USER PROFILE
+app.MapGet("/api/me", async (HttpContext context) =>
+{
+    string username = context.User.Identity!.Name!;
+
+    await using var db = new SqliteConnection(connectionString);
+    await db.OpenAsync();
+
+    var command = db.CreateCommand();
+
+    command.CommandText = """
+        SELECT Username, DisplayName, Bio
+        FROM Users
+        WHERE Username = $username;
+        """;
+
+    command.Parameters.AddWithValue("$username", username);
+
+    await using var reader =
+        await command.ExecuteReaderAsync();
+
+    if (!await reader.ReadAsync())
+        return Results.NotFound();
+
+    return Results.Json(new
     {
-        return Results.Content(
-            ErrorPage("Invalid username or password."),
-            "text/html");
-    }
+        username = reader.GetString(0),
+        displayName = reader.GetString(1),
+        bio = reader.GetString(2)
+    });
+}).RequireAuthorization();
 
-    byte[] salt = Convert.FromBase64String(account.Salt);
-    byte[] originalHash =
-        Convert.FromBase64String(account.Hash);
+// UPDATE PROFILE
+app.MapPost("/profile", async (HttpContext context) =>
+{
+    var form = await context.Request.ReadFormAsync();
 
-    byte[] enteredHash = Rfc2898DeriveBytes.Pbkdf2(
+    string username = context.User.Identity!.Name!;
+    string displayName = form["displayName"].ToString().Trim();
+    string bio = form["bio"].ToString().Trim();
+
+    if (displayName.Length < 1 || displayName.Length > 50)
+        return Message("Display name must be 1 to 50 characters.");
+
+    if (bio.Length > 250)
+        return Message("Bio must be 250 characters or less.");
+
+    await using var db = new SqliteConnection(connectionString);
+    await db.OpenAsync();
+
+    var command = db.CreateCommand();
+
+    command.CommandText = """
+        UPDATE Users
+        SET DisplayName = $displayName,
+            Bio = $bio
+        WHERE Username = $username;
+        """;
+
+    command.Parameters.AddWithValue("$displayName", displayName);
+    command.Parameters.AddWithValue("$bio", bio);
+    command.Parameters.AddWithValue("$username", username);
+
+    await command.ExecuteNonQueryAsync();
+
+    return Results.Redirect("/profile.html");
+}).RequireAuthorization();
+
+// CHANGE PASSWORD
+app.MapPost("/change-password", async (HttpContext context) =>
+{
+    var form = await context.Request.ReadFormAsync();
+
+    string username = context.User.Identity!.Name!;
+    string currentPassword = form["currentPassword"].ToString();
+    string newPassword = form["newPassword"].ToString();
+    string confirmPassword = form["confirmPassword"].ToString();
+
+    if (newPassword.Length < 8)
+        return Message("New password must have at least 8 characters.");
+
+    if (newPassword != confirmPassword)
+        return Message("New passwords do not match.");
+
+    await using var db = new SqliteConnection(connectionString);
+    await db.OpenAsync();
+
+    var command = db.CreateCommand();
+
+    command.CommandText = """
+        SELECT Salt, PasswordHash
+        FROM Users
+        WHERE Username = $username;
+        """;
+
+    command.Parameters.AddWithValue("$username", username);
+
+    await using var reader =
+        await command.ExecuteReaderAsync();
+
+    if (!await reader.ReadAsync())
+        return Message("Account not found.");
+
+    byte[] oldSalt =
+        Convert.FromBase64String(reader.GetString(0));
+
+    string oldHash = reader.GetString(1);
+
+    string enteredHash = HashPassword(currentPassword, oldSalt);
+
+    bool valid = CryptographicOperations.FixedTimeEquals(
+        Convert.FromBase64String(oldHash),
+        Convert.FromBase64String(enteredHash));
+
+    await reader.DisposeAsync();
+
+    if (!valid)
+        return Message("Current password is incorrect.");
+
+    byte[] newSalt = RandomNumberGenerator.GetBytes(16);
+
+    string newSaltText = Convert.ToBase64String(newSalt);
+    string newHash = HashPassword(newPassword, newSalt);
+
+    var update = db.CreateCommand();
+
+    update.CommandText = """
+        UPDATE Users
+        SET Salt = $salt,
+            PasswordHash = $hash
+        WHERE Username = $username;
+        """;
+
+    update.Parameters.AddWithValue("$salt", newSaltText);
+    update.Parameters.AddWithValue("$hash", newHash);
+    update.Parameters.AddWithValue("$username", username);
+
+    await update.ExecuteNonQueryAsync();
+
+    return Message("Password changed successfully.");
+}).RequireAuthorization();
+
+// LOGOUT
+app.MapPost("/logout", async (HttpContext context) =>
+{
+    await context.SignOutAsync(
+        CookieAuthenticationDefaults.AuthenticationScheme);
+
+    return Results.Redirect("/login.html");
+}).RequireAuthorization();
+
+// RUN SERVER
+app.Run();
+
+// PASSWORD HASHING
+static string HashPassword(string password, byte[] salt)
+{
+    byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
         password,
         salt,
-        120000,
+        210000,
         HashAlgorithmName.SHA256,
-        32
-    );
+        32);
 
-    if (!CryptographicOperations.FixedTimeEquals(
-        originalHash, enteredHash))
-    {
-        return Results.Content(
-            ErrorPage("Invalid username or password."),
-            "text/html");
-    }
+    return Convert.ToBase64String(hash);
+}
 
+// CREATE LOGIN SESSION
+static async Task LoginUser(
+    HttpContext context,
+    string username)
+{
     var claims = new[]
     {
         new Claim(ClaimTypes.Name, username)
@@ -129,99 +379,37 @@ app.MapPost("/login", async (HttpContext context) =>
 
     var identity = new ClaimsIdentity(
         claims,
-        CookieAuthenticationDefaults.AuthenticationScheme
-    );
+        CookieAuthenticationDefaults.AuthenticationScheme);
 
     var principal = new ClaimsPrincipal(identity);
 
     await context.SignInAsync(
         CookieAuthenticationDefaults.AuthenticationScheme,
-        principal
-    );
-
-    return Results.Redirect("/index.html");
-});
-
-// DASHBOARD
-app.MapGet("/dashboard", (HttpContext context) =>
-{
-    string username = HtmlEncoder.Default.Encode(
-        context.User.Identity?.Name ?? "User"
-    );
-
-    string html = $"""
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <meta name="viewport"
-              content="width=device-width, initial-scale=1">
-        <title>Dashboard</title>
-        <link rel="stylesheet" href="/style.css">
-    </head>
-    <body>
-        <div class="window">
-            <div class="title-bar">
-                <span>C# Account System</span>
-                <span>— □ ×</span>
-            </div>
-            <div class="content">
-                <div class="logo">C#</div>
-                <h2>Login Successful!</h2>
-                <p>Welcome, {username}!</p>
-                <form action="/logout" method="POST">
-                    <button type="submit">LOGOUT</button>
-                </form>
-            </div>
-        </div>
-    </body>
-    </html>
-    """;
-
-    return Results.Content(html, "text/html");
-}).RequireAuthorization();
-
-// LOGOUT
-app.MapPost("/logout", async (HttpContext context) =>
-{
-    await context.SignOutAsync(
-        CookieAuthenticationDefaults.AuthenticationScheme
-    );
-
-    return Results.Redirect("/index.html");
-}).RequireAuthorization();
-
-app.Run();
-
-// Error page
-static string ErrorPage(string message)
-{
-    string safeMessage = HtmlEncoder.Default.Encode(message);
-
-    return $"""
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <meta name="viewport"
-              content="width=device-width, initial-scale=1">
-        <title>Account Error</title>
-        <link rel="stylesheet" href="/style.css">
-    </head>
-    <body>
-        <div class="window">
-            <div class="title-bar">
-                <span>C# Account System</span>
-                <span>— □ ×</span>
-            </div>
-            <div class="content">
-                <h2>Something went wrong</h2>
-                <p>{safeMessage}</p>
-                <button onclick="history.back()">
-                    GO BACK
-                </button>
-            </div>
-        </div>
-    </body>
-    </html>
-    """;
+        principal);
 }
+
+// ERROR MESSAGE PAGE
+static IResult Message(string message)
+{
+    string safe =
+        System.Net.WebUtility.HtmlEncode(message);
+
+    return Results.Content(
+        $"""
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta name="viewport"
+                  content="width=device-width, initial-scale=1">
+            <title>MMCZI Account</title>
+        </head>
+        <body style="font-family:Arial;padding:30px">
+            <h2>{safe}</h2>
+            <a href="/login.html">Return to Login</a>
+            <br><br>
+            <a href="/signup.html">Create Account</a>
+        </body>
+        </html>
+        """,
+        "text/html");
 }
